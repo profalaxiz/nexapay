@@ -55,10 +55,23 @@ private fun seed():StoreState {
     ))
 }
 
-/** Offline, single-device educational ledger. Never use to store or process real money. */
-class AppStore private constructor(initial:StoreState,private val persist:(StoreState)->Boolean) {
-    constructor(context:Context):this(load(context),{ save(context,it) })
-    internal constructor():this(seed(),{true})
+class AppStore private constructor(
+    initial: StoreState,
+    private val persist: (StoreState) -> Boolean,
+    private val onTransaction: (Tx) -> Unit
+) {
+    constructor(
+        context: Context,
+        onTransaction: (Tx) -> Unit = {}
+    ) : this(
+        load(context),
+        { save(context, it) },
+        onTransaction
+    )
+
+    internal constructor(
+        onTransaction: (Tx) -> Unit = {}
+    ) : this(seed(), { true }, onTransaction)
     private var state by mutableStateOf(initial)
     val current:User? get()=state.users.firstOrNull { it.id==state.session && it.active }
     val users:List<User> get()=state.users
@@ -68,7 +81,28 @@ class AppStore private constructor(initial:StoreState,private val persist:(Store
     val gifts:List<Gift> get()=state.gifts
     val splits:List<Split> get()=state.splits
     val orders:List<Order> get()=state.orders
-    private fun commit(next:StoreState):String? = if(persist(next)){state=next;null}else "Could not save changes. Try again."
+    private fun commit(next: StoreState): String? {
+
+        val previousCount = state.transactions.size
+
+        if (!persist(next)) {
+            return "Could not save changes. Try again."
+        }
+
+        state = next
+
+        val newTransactions = next.transactions
+            .drop(previousCount)
+            .filter { it.userId == next.session }
+
+        newTransactions.forEach { transaction ->
+            runCatching {
+                onTransaction(transaction)
+            }
+        }
+
+        return null
+    }
     private fun member():User? = current?.takeUnless { it.admin }
     private fun resolve(recipient:String):User? = users.firstOrNull { !it.admin && it.active && (it.email.equals(recipient.trim(),true)||it.id.equals(recipient.trim(),true)) }
     private fun validAmount(value:Long)=value in 1..1_000_000L
