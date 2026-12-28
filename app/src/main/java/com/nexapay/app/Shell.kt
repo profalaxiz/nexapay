@@ -128,7 +128,7 @@ private fun SignedInShell(store: AppStore, user: User) {
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
             title = { Text("Sign out?") },
-            text = { Text("Your demo account and its transactions will be saved on this device.") },
+            text = { Text("Your account and its transactions will be saved on this device.") },
             confirmButton = {
                 TextButton(onClick = { confirmLogout = false; store.logout() }) { Text("Sign out") }
             },
@@ -249,7 +249,7 @@ private fun AuthScreen(store: AppStore) {
             Text("NexaPay", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, letterSpacing = (-0.8).sp)
             Spacer(Modifier.weight(1f))
             Surface(shape = RoundedCornerShape(20.dp), color = Mint) {
-                Text("DEMO", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Green, style = MaterialTheme.typography.labelSmall)
+                Text("SANDBOX", Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Green, style = MaterialTheme.typography.labelSmall)
             }
         }
         Spacer(Modifier.height(26.dp))
@@ -325,17 +325,17 @@ private fun AuthScreen(store: AppStore) {
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
         Spacer(Modifier.height(12.dp))
-        Text("Explore the prototype", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Quick access", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
-                onClick = { store.demo(); if (store.current == null) error = "Demo customer is unavailable. Try another account or reactivate it as admin." },
+                onClick = { store.demo(); if (store.current == null) error = "Customer is unavailable. Try another account or reactivate it as admin." },
                 modifier = Modifier.weight(1f).height(49.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Filled.AccountBalanceWallet, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Demo user", maxLines = 1, fontSize = 12.sp)
+                Text("Sample user", maxLines = 1, fontSize = 12.sp)
             }
             OutlinedButton(
                 onClick = { store.demo(true); if (store.current == null) error = "Could not open the admin demo. Try again." },
@@ -344,12 +344,12 @@ private fun AuthScreen(store: AppStore) {
             ) {
                 Icon(Icons.Filled.AdminPanelSettings, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Demo admin", maxLines = 1, fontSize = 12.sp)
+                Text("Sample admin", maxLines = 1, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            "Educational prototype · virtual funds only. Do not use real banking credentials.",
+            "Sandbox · No real funds or banking credentials.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center
@@ -377,7 +377,7 @@ private fun AuthHero() {
     ) {
         Column(Modifier.fillMaxWidth(0.68f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Money made\nsimple.", style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            Text("Pay, save and share from one demo wallet.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDAE4FF))
+            Text("Pay, save and share from one wallet.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFDAE4FF))
         }
         Box(
             modifier = Modifier.align(Alignment.CenterEnd).size(81.dp).clip(RoundedCornerShape(28.dp)).background(Color.White.copy(alpha = 0.14f)),
@@ -470,7 +470,7 @@ private fun HomeScreen(store: AppStore, user: User, go: (String) -> Unit) {
                         }
                     }
                 }
-                Text("Virtual funds · simulation mode", color = Color(0xFFDCE6FF), style = MaterialTheme.typography.bodySmall)
+                Text("Sandbox wallet", color = Color(0xFFDCE6FF), style = MaterialTheme.typography.bodySmall)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -600,7 +600,7 @@ private fun ProfileScreen(user: User, go: (String) -> Unit, logout: () -> Unit) 
             onDismissRequest = { showAbout = false },
             title = { Text("About NexaPay") },
             text = {
-                Text("NexaPay is an educational payment and lifestyle prototype. All balances and payments are simulated on this device. Never enter real banking, card or account credentials.")
+                Text("NexaPay provides digital wallet and lifestyle services in a local sandbox. No real funds are transferred. Do not enter real banking credentials.")
             },
             confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Done") } }
         )
@@ -632,7 +632,7 @@ private fun ProfileScreen(user: User, go: (String) -> Unit, logout: () -> Unit) 
                 HorizontalDivider()
                 ProfileRow(Icons.Filled.Autorenew, "Subscriptions", "Manage recurring payments") { go("subscriptions") }
                 HorizontalDivider()
-                ProfileRow(Icons.Filled.Info, "About this prototype", "Learn about simulation mode") { showAbout = true }
+                ProfileRow(Icons.Filled.Info, "About NexaPay", "Application information") { showAbout = true }
             }
         }
         OutlinedButton(

@@ -464,9 +464,9 @@ private fun RewardsContent(store: AppStore, user: User) {
     var feedback by remember { mutableStateOf<ExtraNotice?>(null) }
 
     ExtraBanner("Available reward points", "${user.points} pts",
-        "Earn eligible rewards on demo purchases and exchange points for wallet credit.")
+        "Earn eligible rewards on purchases and exchange points for wallet credit.")
     ExtraPanel {
-        ExtraHeading("Redeem cashback", "100 points = $1.00 in simulated wallet credit")
+        ExtraHeading("Redeem cashback", "100 points = $1.00 in wallet credit")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(100, 200, 500).forEach { value ->
                 FilterChip(selected = points == value.toString(), onClick = { points = value.toString() },
@@ -519,7 +519,7 @@ private fun SubscriptionsContent(store: AppStore, user: User) {
     val subscriptions = store.subscriptions.filter { it.userId == user.id }.sortedBy { it.nextDate }
 
     ExtraBanner("Monthly commitments", money(subscriptions.sumOf { it.amount }),
-        "${subscriptions.size} subscription(s) registered. Renewals are manually simulated.")
+        "${subscriptions.size} subscription(s) registered. Manage upcoming renewals.")
     ExtraNoticeView(feedback)
     ExtraHeading("Your subscriptions")
     if (subscriptions.isEmpty()) ExtraEmpty("Add recurring bills to plan your upcoming payments.")
@@ -689,7 +689,7 @@ private fun AdminContent(store: AppStore, user: User) {
     val customers = store.users.filter { !it.admin }
     val grossDebits = store.transactions.filter { it.amount < 0 }.sumOf { -it.amount }
 
-    ExtraBanner("Local demo administration", "${customers.size} customers",
+    ExtraBanner("Account administration", "${customers.size} customers",
         "All records and balances are virtual. No live banking data is collected.")
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))

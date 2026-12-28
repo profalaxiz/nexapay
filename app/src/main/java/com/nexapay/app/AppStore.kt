@@ -49,9 +49,9 @@ private fun tx(userId:String,title:String,amount:Long,category:String)=Tx(uid(),
 private fun seed():StoreState {
     val alex=newUser("alex","Alex Morgan","alex@nexapay.demo","Demo1234",125_000,350)
     val sam=newUser("sam","Sam Lee","sam@nexapay.demo","Demo1234",25_000)
-    val admin=newUser("admin","Demo Administrator","admin@nexapay.demo","Demo1234",admin=true)
+    val admin=newUser("admin","Administrator","admin@nexapay.demo","Demo1234",admin=true)
     return StoreState(listOf(alex,sam,admin),listOf(
-        tx("alex","Demo opening credit",135_500,"Top up"),tx("alex","Mobile recharge",-2_500,"Mobile recharge"),tx("alex","Event ticket",-5_000,"Events"),tx("alex","Internet bill",-3_000,"Bills"),tx("sam","Demo opening credit",25_000,"Top up")
+        tx("alex","Opening credit",135_500,"Top up"),tx("alex","Mobile recharge",-2_500,"Mobile recharge"),tx("alex","Event ticket",-5_000,"Events"),tx("alex","Internet bill",-3_000,"Bills"),tx("sam","Opening credit",25_000,"Top up")
     ))
 }
 
@@ -128,7 +128,7 @@ class AppStore private constructor(
     fun topUp(amount:Long):String? {
         val u=member()?:return "Sign in as a customer."
         if(!validAmount(amount))return "Enter $0.01–$10,000.00."
-        return commit(log(change(state,u.id,amount),tx(u.id,"Test wallet top-up",amount,"Top up")))
+        return commit(log(change(state,u.id,amount),tx(u.id,"Wallet top-up",amount,"Top up")))
     }
     fun transfer(recipient:String,amount:Long):String? {
         val u=member()?:return "Sign in as a customer."

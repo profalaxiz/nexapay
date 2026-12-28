@@ -174,7 +174,7 @@ private fun WsBalance(user: User, title: String = "Available balance") {
             }
             Text(money(user.balance), color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold)
-            Text("Demo USD wallet  •  " + user.name, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f),
+            Text("USD wallet  •  " + user.name, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = .8f),
                 style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -211,7 +211,7 @@ private fun WsActionPair(
 private fun WalletOverview(store: AppStore, user: User, go: (String) -> Unit) {
     WsPage("My wallet", "Your balance, payments and money goals.") {
         WsBalance(user)
-        WsActionPair(Icons.Default.Add, "Top up", "Add demo funds", { go("topup") },
+        WsActionPair(Icons.Default.Add, "Top up", "Add funds", { go("topup") },
             Icons.AutoMirrored.Filled.Send, "Send money", "Pay another user", { go("transfer") })
         WsActionPair(Icons.Default.QrCode, "Receive", "Your personal QR", { go("receive") },
             Icons.Default.QrCodeScanner, "Scan & pay", "Scan a payment code", { go("pay") })
@@ -220,7 +220,7 @@ private fun WalletOverview(store: AppStore, user: User, go: (String) -> Unit) {
             Icons.Default.Insights, "Spending analysis", "Understand spending", { go("analytics") })
         WsSection("Recent activity", "View all") { go("transactions") }
         val entries = store.transactions.filter { it.userId == user.id }.asReversed().take(4)
-        if (entries.isEmpty()) Text("No transactions yet. Top up your demo wallet to begin.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (entries.isEmpty()) Text("No transactions yet. Top up your wallet to begin.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         entries.forEach { WsTransaction(it) }
     }
 }
@@ -251,7 +251,7 @@ private fun WsAmounts(amounts: List<Long>, selected: Long?, onSelect: (Long) -> 
 @Composable
 private fun TopUpPage(store: AppStore, user: User, go: (String) -> Unit) {
     var amount by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf("Demo bank") }
+    var method by remember { mutableStateOf("Sandbox bank") }
     var message by remember { mutableStateOf<String?>(null) }
     var success by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -261,9 +261,9 @@ private fun TopUpPage(store: AppStore, user: User, go: (String) -> Unit) {
         WsSection("Choose amount")
         WsAmounts(listOf(1000L, 2500L, 5000L, 10000L), value) { amount = (it / 100).toString(); message = null }
         WsField("Custom amount (USD)", amount, { amount = it; message = null }, "0.00", KeyboardType.Decimal, "$")
-        WsSection("Demo payment method")
-        listOf("Demo bank", "Test voucher").forEach { name ->
-            WsOption(name, if (name == "Demo bank") "Simulated instant deposit" else "Simulated prepaid credit", method == name) { method = name }
+        WsSection("Payment method")
+        listOf("Sandbox bank", "Sandbox voucher").forEach { name ->
+            WsOption(name, if (name == "Sandbox bank") "Instant deposit" else "Prepaid credit", method == name) { method = name }
         }
         WsFeedback(message, success)
         WsPrimary(if (value != null && value > 0) "Top up " + money(value) else "Top up wallet", value != null && value > 0) { confirm = true }
@@ -325,7 +325,7 @@ private fun TransferPage(store: AppStore, me: User, go: (String) -> Unit, qr: Bo
 
     WsPage(
         if (qr) "Scan & pay" else "Send money",
-        if (qr) "Pay a NexaPay user using their QR code." else "Send money directly to another demo wallet.",
+        if (qr) "Pay a NexaPay user using their QR code." else "Send money directly to another wallet.",
         { go("wallet") }
     ) {
         if (qr) {
@@ -372,7 +372,7 @@ private fun TransferPage(store: AppStore, me: User, go: (String) -> Unit, qr: Bo
         }
         val recipients = store.users.filter { it.id != me.id && !it.admin && it.active }.take(4)
         if (recipients.isNotEmpty()) {
-            WsSection("Demo contacts")
+            WsSection("Contacts")
             recipients.forEach { user ->
                 WsOption(user.name, user.email, target?.id == user.id) {
                     recipient = if (qr) "nexapay:" + user.email else user.email
@@ -387,7 +387,7 @@ private fun TransferPage(store: AppStore, me: User, go: (String) -> Unit, qr: Bo
             value != null && value > 0 && normalizedRecipient != null) {
             success = false
             when {
-                target == null -> message = "Recipient not found. Choose a valid demo account."
+                target == null -> message = "Recipient not found. Choose a valid account."
                 value != null && value > me.balance -> message = "Insufficient balance. Top up your wallet to continue."
                 else -> confirm = true
             }
@@ -507,7 +507,7 @@ private fun ServicesOverview(store: AppStore, me: User, go: (String) -> Unit) {
         WsActionPair(Icons.Default.PhoneAndroid, "Mobile recharge", "Phone credit and data", { go("recharge") },
             Icons.AutoMirrored.Filled.ReceiptLong, "Utility bills", "Electricity, water and internet", { go("bills") })
         WsActionPair(Icons.Default.ConfirmationNumber, "Event booking", "Reserve digital tickets", { go("events") },
-            Icons.Default.CardGiftcard, "Gift cards", "Purchase demo vouchers", { go("giftcards") })
+            Icons.Default.CardGiftcard, "Gift cards", "Purchase digital vouchers", { go("giftcards") })
         WsSection("Social payments")
         WsActionPair(Icons.Default.Group, "Split bill", "Share an expense", { go("split") },
             Icons.Default.Redeem, "Gift envelopes", "Send a personal gift", { go("envelopes") })
@@ -584,13 +584,25 @@ private fun WsReceipt(order: Order) {
             Text(order.detail, style = MaterialTheme.typography.bodyMedium)
             Text(order.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             HorizontalDivider(color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .14f))
-            Text("Demo reference", style = MaterialTheme.typography.labelSmall)
+            Text(
+                when (order.kind) {
+                    "Gift cards" -> "Voucher code"
+                    "Event booking" -> "Ticket reference"
+                    else -> "Transaction reference"
+                },
+                style = MaterialTheme.typography.labelSmall
+            )
             SelectionContainer { Text(order.code, fontWeight = FontWeight.Bold) }
+            Text(
+                "Sandbox receipt",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             if (order.kind == "Event booking") {
                 val ticket = remember(order.code) { runCatching { makeQrBitmap("nexapay-ticket:" + order.code) }.getOrNull() }
                 if (ticket != null) {
-                    Text("Demo admission QR", style = MaterialTheme.typography.labelSmall)
-                    Image(ticket.asImageBitmap(), "Demo admission QR", modifier = Modifier.align(Alignment.CenterHorizontally)
+                    Text("Sandbox ticket QR", style = MaterialTheme.typography.labelSmall)
+                    Image(ticket.asImageBitmap(), "Sandbox ticket QR", modifier = Modifier.align(Alignment.CenterHorizontally)
                         .size(126.dp).background(Color.White).padding(6.dp))
                 }
             }
@@ -603,11 +615,11 @@ private fun RechargePage(store: AppStore, me: User, go: (String) -> Unit) {
     var phone by remember { mutableStateOf("") }
     var provider by remember { mutableStateOf("Nexa Mobile") }
     var plan by remember { mutableStateOf(1000L) }
-    WsPage("Mobile recharge", "Add demo mobile credit to any test number.", { go("services") }) {
+    WsPage("Mobile recharge", "Recharge a sample mobile number.", { go("services") }) {
         WsField("Phone number", phone, { phone = it }, "+123456789", KeyboardType.Phone)
         WsSection("Operator")
         listOf("Nexa Mobile", "Orbit Telecom", "City Connect").forEach { name ->
-            WsOption(name, "Demo network", name == provider) { provider = name }
+            WsOption(name, "Mobile network", name == provider) { provider = name }
         }
         WsSection("Recharge amount")
         WsAmounts(listOf(500L, 1000L, 2000L, 5000L), plan) { plan = it }
@@ -622,12 +634,12 @@ private fun BillsPage(store: AppStore, me: User, go: (String) -> Unit) {
     var type by remember { mutableStateOf("Electricity") }
     var account by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
-    WsPage("Utility bills", "Simulate payments for your monthly essentials.", { go("services") }) {
+    WsPage("Utility bills", "Manage your monthly bills.", { go("services") }) {
         WsSection("Bill category")
         listOf("Electricity", "Water", "Internet", "Gas").forEach { utility ->
-            WsOption(utility, "Demo utility provider", type == utility) { type = utility }
+            WsOption(utility, "Utility provider", type == utility) { type = utility }
         }
-        WsField("Demo account / bill number", account, { account = it }, "UTIL-001")
+        WsField("Sample account / bill number", account, { account = it }, "UTIL-001")
         WsField("Bill amount (USD)", amount, { amount = it }, "0.00", KeyboardType.Decimal, "$")
         WsCheckout(store, me, "Utility bills", "$type • Account $account", parseMoney(amount), account.isNotBlank(), "Pay bill")
     }
@@ -647,7 +659,7 @@ private fun EventsPage(store: AppStore, me: User, go: (String) -> Unit) {
     }
     var event by remember { mutableStateOf(events.first()) }
     var quantity by remember { mutableStateOf(1) }
-    WsPage("Event booking", "Find something fun and get your demo ticket.", { go("services") }) {
+    WsPage("Event booking", "Discover and book events.", { go("services") }) {
         WsSection("Choose an event")
         events.forEach { option ->
             WsOption(option.name, "${option.date} · ${option.venue} · ${money(option.amount)} / ticket", event == option) { event = option }
@@ -669,7 +681,7 @@ private fun EventsPage(store: AppStore, me: User, go: (String) -> Unit) {
 private fun GiftCardsPage(store: AppStore, me: User, go: (String) -> Unit) {
     var brand by remember { mutableStateOf("PlayZone") }
     var denomination by remember { mutableStateOf(2500L) }
-    WsPage("Gift cards", "Purchase a fictional digital voucher.", { go("services") }) {
+    WsPage("Gift cards", "Purchase a digital voucher.", { go("services") }) {
         WsSection("Choose a gift card")
         listOf("PlayZone" to "Gaming", "Bean & Brew" to "Coffee", "Stream Club" to "Entertainment",
             "ShopNest" to "Shopping").forEach { (name, category) ->

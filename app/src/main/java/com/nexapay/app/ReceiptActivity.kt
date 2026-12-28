@@ -67,7 +67,7 @@ class ReceiptActivity : ComponentActivity() {
     private fun shareReceipt(transaction: Tx) {
 
         val receipt = """
-            NexaPay - Demo transaction receipt
+            NexaPay - Sandbox transaction receipt
 
             Description: ${transaction.title}
             Category: ${transaction.category}
