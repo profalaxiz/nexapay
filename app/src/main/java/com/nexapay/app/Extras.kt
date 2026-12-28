@@ -569,6 +569,7 @@ private fun SubscriptionsContent(store: AppStore, user: User) {
 
 @Composable
 private fun GiftContent(store: AppStore, user: User) {
+    var selectedGift by remember { mutableStateOf<Gift?>(null) }
     var recipient by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -597,14 +598,51 @@ private fun GiftContent(store: AppStore, user: User) {
     val pending = received.filter { it.status.equals("PENDING", true) }
     if (pending.isNotEmpty()) ExtraHeading("Waiting to be claimed")
     pending.forEach { gift ->
+
         ExtraPanel {
-            Text("From " + (store.users.find { it.id == gift.senderId }?.name ?: "User"),
-                fontWeight = FontWeight.SemiBold)
-            Text(money(gift.amount), fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            if (gift.message.isNotBlank()) Text(gift.message)
-            Button(onClick = { feedback = notice(store.claimGift(gift.id), "Gift received in your wallet.") },
-                modifier = Modifier.fillMaxWidth()) { Text("Open envelope") }
+
+            Text(
+                "From " + (
+                        store.users.find {
+                            it.id == gift.senderId
+                        }?.name ?: "User"
+                        ),
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                "You received a gift!",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text("Open your envelope to reveal the surprise.")
+
+            Button(
+                onClick = { selectedGift = gift },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Open envelope")
+            }
         }
+    }
+    selectedGift?.let { gift ->
+
+        GiftOpenDialog(
+            gift = gift,
+
+            senderName = store.users.find {
+                it.id == gift.senderId
+            }?.name ?: "User",
+
+            onClaim = {
+                store.claimGift(gift.id)
+            },
+
+            onDismiss = {
+                selectedGift = null
+            }
+        )
     }
     ExtraPanel {
         ExtraHeading("Send an envelope", "The amount is reserved from your wallet until claimed or cancelled.")
