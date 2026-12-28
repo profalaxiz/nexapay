@@ -101,16 +101,6 @@ private fun WsSection(title: String, action: String? = null, onAction: (() -> Un
 }
 
 @Composable
-private fun WsNotice(text: String) {
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Default.Info, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            Text(text, color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
 private fun WsFeedback(text: String?, success: Boolean = false) {
     if (text != null) {
         Surface(
@@ -265,7 +255,6 @@ private fun TopUpPage(store: AppStore, user: User, go: (String) -> Unit) {
     val value = parseMoney(amount)
     WsPage("Top up", "Add virtual funds to your wallet.", { go("wallet") }) {
         WsBalance(user, "Current balance")
-        WsNotice("This is a test payment system. No actual money is transferred, and no real bank or card details are required.")
         WsSection("Choose amount")
         WsAmounts(listOf(1000L, 2500L, 5000L, 10000L), value) { amount = (it / 100).toString(); message = null }
         WsField("Custom amount (USD)", amount, { amount = it; message = null }, "0.00", KeyboardType.Decimal, "$")
@@ -438,7 +427,6 @@ private fun ReceivePage(me: User, go: (String) -> Unit) {
                 SelectionContainer { Text(raw, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
             }
         }
-        WsNotice("This QR identifies your demo account. It does not contain a password, card number or bank details.")
         WsPrimary("Scan someone else's code") { go("pay") }
     }
 }
@@ -595,7 +583,6 @@ private fun RechargePage(store: AppStore, me: User, go: (String) -> Unit) {
     var provider by remember { mutableStateOf("Nexa Mobile") }
     var plan by remember { mutableStateOf(1000L) }
     WsPage("Mobile recharge", "Add demo mobile credit to any test number.", { go("services") }) {
-        WsNotice("Recharge services are simulated. No phone number is contacted or charged.")
         WsField("Phone number", phone, { phone = it }, "+123456789", KeyboardType.Phone)
         WsSection("Operator")
         listOf("Nexa Mobile", "Orbit Telecom", "City Connect").forEach { name ->
@@ -615,7 +602,6 @@ private fun BillsPage(store: AppStore, me: User, go: (String) -> Unit) {
     var account by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     WsPage("Utility bills", "Simulate payments for your monthly essentials.", { go("services") }) {
-        WsNotice("Only use fictional account numbers for this prototype.")
         WsSection("Bill category")
         listOf("Electricity", "Water", "Internet", "Gas").forEach { utility ->
             WsOption(utility, "Demo utility provider", type == utility) { type = utility }
@@ -641,7 +627,6 @@ private fun EventsPage(store: AppStore, me: User, go: (String) -> Unit) {
     var event by remember { mutableStateOf(events.first()) }
     var quantity by remember { mutableStateOf(1) }
     WsPage("Event booking", "Find something fun and get your demo ticket.", { go("services") }) {
-        WsNotice("All events and tickets are fictional and for demonstration only.")
         WsSection("Choose an event")
         events.forEach { option ->
             WsOption(option.name, "${option.date} · ${option.venue} · ${money(option.amount)} / ticket", event == option) { event = option }
@@ -664,7 +649,6 @@ private fun GiftCardsPage(store: AppStore, me: User, go: (String) -> Unit) {
     var brand by remember { mutableStateOf("PlayZone") }
     var denomination by remember { mutableStateOf(2500L) }
     WsPage("Gift cards", "Purchase a fictional digital voucher.", { go("services") }) {
-        WsNotice("Gift card codes are demo references, not redeemable commercial vouchers.")
         WsSection("Choose a gift card")
         listOf("PlayZone" to "Gaming", "Bean & Brew" to "Coffee", "Stream Club" to "Entertainment",
             "ShopNest" to "Shopping").forEach { (name, category) ->
