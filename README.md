@@ -4,6 +4,10 @@ An Android digital wallet and mobile payment application built with Kotlin and J
 
 NexaPay was developed as a semester project for the mobile programming course at university. The idea was to build a mobile application that combines everyday payments, personal finance management and social features while applying the Android development concepts studied during the course.
 
+**Latest release:** [NexaPay v3.0](https://github.com/profalaxiz/nexapay/releases/tag/v3.0.0)
+
+[Download APK](https://github.com/profalaxiz/nexapay/releases/download/v3.0.0/NexaPay-v3.0.apk)
+
 ## Features
 
 ### Wallet and Payments
@@ -61,8 +65,6 @@ The project covers several concepts studied during the Mobile Programming course
 - Persistent data storage
 - Camera and QR code scanning
 - UI animations
-
-## Screenshots
 
 ## Screenshots
 
