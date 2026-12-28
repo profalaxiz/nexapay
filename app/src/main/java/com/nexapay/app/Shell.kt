@@ -142,7 +142,7 @@ private fun SignedInShell(store: AppStore, user: User) {
             if (user.admin) {
                 ShellHeader(title = "Admin workspace", subtitle = "NexaPay", action = {
                     TextButton(onClick = { confirmLogout = true }) {
-                        Icon(Icons.Filled.Logout, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Filled.Logout, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Sign out")
                     }
@@ -320,7 +320,7 @@ private fun AuthScreen(store: AppStore) {
         ) {
             Text(if (register) "Create wallet" else "Sign in")
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Filled.ArrowForward, null, modifier = Modifier.size(19.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, modifier = Modifier.size(19.dp))
         }
         Spacer(Modifier.height(16.dp))
         HorizontalDivider()
@@ -414,7 +414,7 @@ private fun HomeScreen(store: AppStore, user: User, go: (String) -> Unit) {
     )
     val services = listOf(
         HomeAction("Recharge", "recharge", Icons.Filled.PhoneAndroid),
-        HomeAction("Bills", "bills", Icons.Filled.ReceiptLong, Green, Mint),
+        HomeAction("Bills", "bills", Icons.AutoMirrored.Filled.ReceiptLong, Green, Mint),
         HomeAction("Events", "events", Icons.Filled.ConfirmationNumber, Purple, SoftPurple),
         HomeAction("Gift cards", "giftcards", Icons.Filled.CardGiftcard, Gold, SoftGold),
         HomeAction("Saving goals", "savings", Icons.Filled.Savings, Green, Mint),
@@ -562,7 +562,7 @@ private fun TransactionPreview(tx: Tx) {
             Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(if (positive) Mint else PaleBlue),
             contentAlignment = Alignment.Center
         ) {
-            Icon(if (positive) Icons.Filled.CallReceived else Icons.Filled.CallMade, null,
+            Icon(if (positive) Icons.AutoMirrored.Filled.CallReceived else Icons.AutoMirrored.Filled.CallMade, null,
                 tint = if (positive) Green else Royal, modifier = Modifier.size(21.dp))
         }
         Spacer(Modifier.width(10.dp))
@@ -642,7 +642,7 @@ private fun ProfileScreen(user: User, go: (String) -> Unit, logout: () -> Unit) 
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
         ) {
-            Icon(Icons.Filled.Logout, null, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Filled.Logout, null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
             Text("Sign out")
         }
