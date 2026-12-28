@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -78,7 +79,7 @@ private fun WsPage(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (back != null) {
                 IconButton(onClick = back, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Go back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
                 }
                 Spacer(Modifier.width(6.dp))
             }
@@ -209,7 +210,7 @@ private fun WalletOverview(store: AppStore, user: User, go: (String) -> Unit) {
     WsPage("My wallet", "Your balance, payments and money goals.") {
         WsBalance(user)
         WsActionPair(Icons.Default.Add, "Top up", "Add demo funds", { go("topup") },
-            Icons.Default.Send, "Send money", "Pay another user", { go("transfer") })
+            Icons.AutoMirrored.Filled.Send, "Send money", "Pay another user", { go("transfer") })
         WsActionPair(Icons.Default.QrCode, "Receive", "Your personal QR", { go("receive") },
             Icons.Default.QrCodeScanner, "Scan & pay", "Scan a payment code", { go("pay") })
         WsSection("Money management")
@@ -484,7 +485,7 @@ private fun ServicesOverview(store: AppStore, me: User, go: (String) -> Unit) {
         WsBalance(me)
         WsSection("Pay & book")
         WsActionPair(Icons.Default.PhoneAndroid, "Mobile recharge", "Phone credit and data", { go("recharge") },
-            Icons.Default.ReceiptLong, "Utility bills", "Electricity, water and internet", { go("bills") })
+            Icons.AutoMirrored.Filled.ReceiptLong, "Utility bills", "Electricity, water and internet", { go("bills") })
         WsActionPair(Icons.Default.ConfirmationNumber, "Event booking", "Reserve digital tickets", { go("events") },
             Icons.Default.CardGiftcard, "Gift cards", "Purchase demo vouchers", { go("giftcards") })
         WsSection("Social payments")

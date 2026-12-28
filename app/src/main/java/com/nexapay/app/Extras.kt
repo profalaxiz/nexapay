@@ -10,8 +10,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
@@ -68,7 +68,7 @@ fun ExtrasScreen(store: AppStore, page: String, go: (String) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (page != "admin") {
                 IconButton(onClick = { go(destination) }) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Go back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Go back")
                 }
                 Spacer(Modifier.width(6.dp))
             }
