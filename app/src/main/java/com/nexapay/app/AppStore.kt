@@ -21,12 +21,19 @@ import javax.crypto.spec.PBEKeySpec
 
 data class User(val id:String, val name:String, val email:String, val balance:Long=0, val points:Int=0, val admin:Boolean=false, val active:Boolean=true, internal val salt:String="", internal val passwordHash:String="")
 data class Tx(val id:String, val userId:String, val title:String, val amount:Long, val category:String, val date:String)
-
 data class FriendRequest(
     val id: String,
     val senderId: String,
     val receiverId: String,
     val status: String = "PENDING"
+)
+data class Message(
+    val id: String,
+    val senderId: String,
+    val receiverId: String,
+    val content: String,
+    val timestamp: String,
+    val read: Boolean = false
 )
 data class Goal(val id:String,val userId:String,val name:String,val target:Long,val saved:Long=0)
 data class Subscription(val id:String,val userId:String,val name:String,val amount:Long,val nextDate:String)
@@ -42,7 +49,8 @@ private data class StoreState(
     val splits: List<Split> = emptyList(),
     val orders: List<Order> = emptyList(),
     val session: String? = null,
-    val friendRequests: List<FriendRequest> = emptyList()
+    val friendRequests: List<FriendRequest> = emptyList(),
+    val messages: List<Message> = emptyList()
 )
 
 fun money(cents:Long):String = NumberFormat.getCurrencyInstance(Locale.US).format(BigDecimal.valueOf(cents,2))
@@ -403,6 +411,103 @@ class AppStore private constructor(
         )
     }
 
+
+    val pendingFriendRequestCount: Int
+        get() {
+            val me = member() ?: return 0
+
+            return friendRequests.count {
+                it.receiverId == me.id &&
+                        it.status == "PENDING"
+            }
+        }
+
+    val unreadMessageCount: Int
+        get() {
+            val me = member() ?: return 0
+            val friendIds = friends.map { it.id }.toSet()
+
+            return state.messages.count {
+                it.receiverId == me.id &&
+                        it.senderId in friendIds &&
+                        !it.read
+            }
+        }
+
+    fun messagesWith(friendId: String): List<Message> {
+
+        val me = member() ?: return emptyList()
+
+        if (friends.none { it.id == friendId }) {
+            return emptyList()
+        }
+
+        return state.messages.filter {
+            (it.senderId == me.id &&
+                    it.receiverId == friendId) ||
+                    (it.senderId == friendId &&
+                            it.receiverId == me.id)
+        }
+    }
+
+    fun sendMessage(
+        friendId: String,
+        content: String
+    ): String? {
+
+        val me = member() ?: return "Sign in first."
+        val text = content.trim()
+
+        if (friends.none { it.id == friendId }) {
+            return "You can only message friends."
+        }
+
+        if (text.isEmpty() || text.length > 500) {
+            return "Enter a message of 1-500 characters."
+        }
+
+        val message = Message(
+            id = uid(),
+            senderId = me.id,
+            receiverId = friendId,
+            content = text,
+            timestamp = now()
+        )
+
+        return commit(
+            state.copy(
+                messages = state.messages + message
+            )
+        )
+    }
+
+    fun markConversationRead(friendId: String): String? {
+
+        val me = member() ?: return "Sign in first."
+
+        if (friends.none { it.id == friendId }) {
+            return "Friend not found."
+        }
+
+        val updated = state.messages.map {
+            if (it.senderId == friendId &&
+                it.receiverId == me.id &&
+                !it.read
+            ) {
+                it.copy(read = true)
+            } else {
+                it
+            }
+        }
+
+        if (updated == state.messages) return null
+
+        return commit(
+            state.copy(messages = updated)
+        )
+    }
+
+
 }
 
 private const val PREFS="nexapay_offline_v1"
@@ -416,6 +521,16 @@ private fun encode(s:StoreState)=json(
             "senderId" to it.senderId,
             "receiverId" to it.receiverId,
             "status" to it.status
+        )
+    },
+    "messages" to array(s.messages) {
+        json(
+            "id" to it.id,
+            "senderId" to it.senderId,
+            "receiverId" to it.receiverId,
+            "content" to it.content,
+            "timestamp" to it.timestamp,
+            "read" to it.read
         )
     },
     "session" to s.session,
@@ -441,6 +556,16 @@ private fun decode(j:JSONObject)=StoreState(
             senderId = it.getString("senderId"),
             receiverId = it.getString("receiverId"),
             status = it.getString("status")
+        )
+    },
+    messages = j.list("messages") {
+        Message(
+            id = it.getString("id"),
+            senderId = it.getString("senderId"),
+            receiverId = it.getString("receiverId"),
+            content = it.getString("content"),
+            timestamp = it.getString("timestamp"),
+            read = it.optBoolean("read", false)
         )
     },
     session=if(j.isNull("session"))null else j.getString("session")

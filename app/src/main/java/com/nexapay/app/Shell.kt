@@ -45,7 +45,7 @@ private data class ShellNav(val route: String, val title: String, val icon: Imag
 private val shellNav = listOf(
     ShellNav("home", "Home", Icons.Filled.Home),
     ShellNav("services", "Services", Icons.Filled.Apps),
-    ShellNav("social", "Friends", Icons.Filled.People),
+    ShellNav("social", "Messages", Icons.Filled.ChatBubbleOutline),
     ShellNav("wallet", "Wallet", Icons.Filled.AccountBalanceWallet),
     ShellNav("profile", "Profile", Icons.Filled.Person)
 )
@@ -182,7 +182,35 @@ private fun SignedInShell(store: AppStore, user: User) {
                             selected = page == nav.route,
                             onClick = { go(nav.route) },
                             icon = {
-                                Icon(nav.icon, nav.title, modifier = Modifier.size(23.dp))
+
+                                val count = if (nav.route == "social") {
+                                    store.pendingFriendRequestCount +
+                                            store.unreadMessageCount
+                                } else {
+                                    0
+                                }
+
+                                BadgedBox(
+                                    badge = {
+                                        if (count > 0) {
+                                            Badge(
+                                                containerColor = MaterialTheme.colorScheme.error,
+                                                contentColor = MaterialTheme.colorScheme.onError
+                                            ) {
+                                                Text(
+                                                    if (count > 99) "99+"
+                                                    else count.toString()
+                                                )
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(
+                                        nav.icon,
+                                        nav.title,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
                             },
                             label = { Text(nav.title, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                             colors = NavigationBarItemDefaults.colors(

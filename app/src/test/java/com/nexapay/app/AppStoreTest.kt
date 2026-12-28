@@ -110,5 +110,57 @@ class AppStoreTest {
         assertNull(s.removeFriend("sam"))
         assertTrue(s.friends.isEmpty())
     }
+    @Test
+    fun privateMessagingAndReadStatus() {
 
+        val s = AppStore()
+        s.demo()
+
+        assertNotNull(
+            s.sendMessage("sam", "Hello")
+        )
+
+        assertNull(
+            s.sendFriendRequest("sam@nexapay.demo")
+        )
+
+        val request = s.friendRequests.single()
+
+        s.logout()
+        assertNull(
+            s.login("sam@nexapay.demo", "Demo1234")
+        )
+
+        assertEquals(1, s.pendingFriendRequestCount)
+        assertNull(s.respondFriendRequest(request.id, true))
+        assertEquals(0, s.pendingFriendRequestCount)
+
+        s.demo()
+
+        assertNull(
+            s.sendMessage("sam", "Hello Sam!")
+        )
+
+        s.logout()
+        assertNull(
+            s.login("sam@nexapay.demo", "Demo1234")
+        )
+
+        assertEquals(1, s.unreadMessageCount)
+
+        assertEquals(
+            "Hello Sam!",
+            s.messagesWith("alex").single().content
+        )
+
+        assertNull(s.markConversationRead("alex"))
+        assertEquals(0, s.unreadMessageCount)
+
+        assertNull(s.sendMessage("alex", "Hello Alex!"))
+
+        s.demo()
+
+        assertEquals(2, s.messagesWith("sam").size)
+        assertEquals(1, s.unreadMessageCount)
+    }
 }

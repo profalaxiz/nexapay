@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SocialScreen(store: AppStore) {
+fun FriendsScreen(store: AppStore) {
 
     val user = store.current ?: return
 
@@ -35,7 +35,6 @@ fun SocialScreen(store: AppStore) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -258,5 +257,82 @@ fun SocialScreen(store: AppStore) {
                 }
             }
         )
+    }
+}
+
+
+@Composable
+fun SocialScreen(store: AppStore) {
+
+    var tab by remember {
+        mutableStateOf("Messages")
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+    ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+
+            FilterChip(
+                selected = tab == "Messages",
+                onClick = { tab = "Messages" },
+                label = {
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Messages")
+
+                        if (store.unreadMessageCount > 0) {
+                            Badge {
+                                Text(
+                                    store.unreadMessageCount.toString()
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+
+            FilterChip(
+                selected = tab == "Friends",
+                onClick = { tab = "Friends" },
+                label = {
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Friends")
+
+                        if (store.pendingFriendRequestCount > 0) {
+                            Badge {
+                                Text(
+                                    store.pendingFriendRequestCount
+                                        .toString()
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+        }
+
+        Box(modifier = Modifier.weight(1f)) {
+            if (tab == "Messages") {
+                MessagesScreen(store)
+            } else {
+                FriendsScreen(store)
+            }
+        }
     }
 }
