@@ -163,4 +163,53 @@ class AppStoreTest {
         assertEquals(2, s.messagesWith("sam").size)
         assertEquals(1, s.unreadMessageCount)
     }
+    @Test
+    fun paymentMethodManagement() {
+
+        val s = AppStore()
+        s.demo()
+
+        assertNull(s.addPaymentMethod("CARD"))
+        assertNull(s.addPaymentMethod("BANK"))
+
+        assertEquals(2, s.paymentMethods.size)
+
+        val card = s.paymentMethods.first {
+            it.kind == "CARD"
+        }
+
+        val bank = s.paymentMethods.first {
+            it.kind == "BANK"
+        }
+
+        assertTrue(card.isDefault)
+
+        assertNull(
+            s.setDefaultPaymentMethod(bank.id)
+        )
+
+        assertEquals(
+            bank.id,
+            s.paymentMethods.single { it.isDefault }.id
+        )
+
+        val balance = s.current!!.balance
+
+        assertNull(s.topUp(1000, bank.id))
+        assertEquals(balance + 1000, s.current!!.balance)
+
+        assertNull(s.removePaymentMethod(bank.id))
+
+        assertTrue(
+            s.paymentMethods.single().isDefault
+        )
+
+        s.logout()
+        assertNull(
+            s.login("sam@nexapay.demo", "Demo1234")
+        )
+
+        assertTrue(s.paymentMethods.isEmpty())
+        assertNotNull(s.topUp(1000, card.id))
+    }
 }

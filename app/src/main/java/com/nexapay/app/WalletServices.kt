@@ -47,6 +47,7 @@ fun WalletScreen(store: AppStore, page: String, go: (String) -> Unit) {
             "receive" -> ReceivePage(me, go)
             "pay" -> TransferPage(store, me, go, true)
             "transactions" -> TransactionPage(store, me, go)
+            "paymentmethods" -> PaymentMethodsPage(store, go)
             else -> WalletOverview(store, me, go)
         }
     }
@@ -218,6 +219,13 @@ private fun WalletOverview(store: AppStore, user: User, go: (String) -> Unit) {
         WsSection("Money management")
         WsActionPair(Icons.Default.Savings, "Saving goals", "Set money aside", { go("savings") },
             Icons.Default.Insights, "Spending analysis", "Understand spending", { go("analytics") })
+        WsAction(
+            Icons.Default.CreditCard,
+            "Payment methods",
+            "Manage saved cards and bank accounts",
+            Modifier.fillMaxWidth(),
+            { go("paymentmethods") }
+        )
         WsSection("Recent activity", "View all") { go("transactions") }
         val entries = store.transactions.filter { it.userId == user.id }.asReversed().take(4)
         if (entries.isEmpty()) Text("No transactions yet. Top up your wallet to begin.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -249,34 +257,307 @@ private fun WsAmounts(amounts: List<Long>, selected: Long?, onSelect: (Long) -> 
 }
 
 @Composable
-private fun TopUpPage(store: AppStore, user: User, go: (String) -> Unit) {
-    var amount by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf("Sandbox bank") }
-    var message by remember { mutableStateOf<String?>(null) }
-    var success by remember { mutableStateOf(false) }
-    var confirm by remember { mutableStateOf(false) }
-    val value = parseMoney(amount)
-    WsPage("Top up", "Add virtual funds to your wallet.", { go("wallet") }) {
-        WsBalance(user, "Current balance")
-        WsSection("Choose amount")
-        WsAmounts(listOf(1000L, 2500L, 5000L, 10000L), value) { amount = (it / 100).toString(); message = null }
-        WsField("Custom amount (USD)", amount, { amount = it; message = null }, "0.00", KeyboardType.Decimal, "$")
-        WsSection("Payment method")
-        listOf("Sandbox bank", "Sandbox voucher").forEach { name ->
-            WsOption(name, if (name == "Sandbox bank") "Instant deposit" else "Prepaid credit", method == name) { method = name }
-        }
-        WsFeedback(message, success)
-        WsPrimary(if (value != null && value > 0) "Top up " + money(value) else "Top up wallet", value != null && value > 0) { confirm = true }
+private fun PaymentMethodsPage(
+    store: AppStore,
+    go: (String) -> Unit
+) {
+
+    var feedback by remember {
+        mutableStateOf<String?>(null)
     }
-    if (confirm && value != null && value > 0) WsConfirm("Confirm top up",
-        "Add ${money(value)} in virtual funds using $method?", { confirm = false }) {
-        confirm = false
-        val error = store.topUp(value)
+
+    var success by remember {
+        mutableStateOf(false)
+    }
+
+    var removing by remember {
+        mutableStateOf<PaymentMethod?>(null)
+    }
+
+    fun result(error: String?, message: String) {
         success = error == null
-        message = error ?: "Top-up successful. ${money(value)} has been added to your wallet."
-        if (success) amount = ""
+        feedback = error ?: message
+    }
+
+    WsPage(
+        "Payment methods",
+        "Manage your saved payment methods.",
+        { go("wallet") }
+    ) {
+
+        WsFeedback(feedback, success)
+
+        if (store.paymentMethods.isEmpty()) {
+            Text("No saved payment methods.")
+        }
+
+        store.paymentMethods.forEach { method ->
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor =
+                        MaterialTheme.colorScheme.surface
+                )
+            ) {
+
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(12.dp)
+                ) {
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement =
+                            Arrangement.spacedBy(12.dp)
+                    ) {
+
+                        Icon(
+                            imageVector = if (method.kind == "CARD") {
+                                Icons.Default.CreditCard
+                            } else {
+                                Icons.Default.AccountBalance
+                            },
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(36.dp)
+                        )
+
+                        Column(Modifier.weight(1f)) {
+
+                            Text(
+                                method.label,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                "•••• ${method.last4}",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+
+                        if (method.isDefault) {
+                            Badge {
+                                Text("Default")
+                            }
+                        }
+                    }
+
+                    Text(
+                        if (method.kind == "CARD") {
+                            "Sample debit card"
+                        } else {
+                            "Sample bank account"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+
+                    HorizontalDivider()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement =
+                            Arrangement.SpaceBetween
+                    ) {
+
+                        if (!method.isDefault) {
+                            TextButton(
+                                onClick = {
+                                    result(
+                                        store.setDefaultPaymentMethod(
+                                            method.id
+                                        ),
+                                        "Default payment method updated."
+                                    )
+                                }
+                            ) {
+                                Text("Set as default")
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+
+                        TextButton(
+                            onClick = { removing = method }
+                        ) {
+                            Text(
+                                "Remove",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        WsPrimary("Add sample card") {
+            result(
+                store.addPaymentMethod("CARD"),
+                "Card added successfully."
+            )
+        }
+
+        OutlinedButton(
+            onClick = {
+                result(
+                    store.addPaymentMethod("BANK"),
+                    "Bank account added successfully."
+                )
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Add sample bank account")
+        }
+    }
+
+    removing?.let { method ->
+
+        WsConfirm(
+            "Remove payment method?",
+            "${method.label} •••• ${method.last4}",
+            { removing = null }
+        ) {
+            result(
+                store.removePaymentMethod(method.id),
+                "Payment method removed."
+            )
+
+            removing = null
+        }
     }
 }
+
+
+@Composable
+private fun TopUpPage(
+    store: AppStore,
+    user: User,
+    go: (String) -> Unit
+) {
+
+    var amount by remember { mutableStateOf("") }
+
+    var selectedId by remember {
+        mutableStateOf(
+            store.paymentMethods.firstOrNull {
+                it.isDefault
+            }?.id
+        )
+    }
+
+    var message by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var success by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf(false) }
+
+    val value = parseMoney(amount)
+
+    val selectedMethod = store.paymentMethods.firstOrNull {
+        it.id == selectedId
+    }
+
+    val methodName = selectedMethod?.let {
+        "${it.label} •••• ${it.last4}"
+    } ?: "Sandbox voucher"
+
+    WsPage(
+        "Top up",
+        "Add funds to your wallet.",
+        { go("wallet") }
+    ) {
+
+        WsBalance(user, "Current balance")
+
+        WsSection("Choose amount")
+
+        WsAmounts(
+            listOf(1000L, 2500L, 5000L, 10000L),
+            value
+        ) {
+            amount = (it / 100).toString()
+            message = null
+        }
+
+        WsField(
+            "Custom amount (USD)",
+            amount,
+            { amount = it; message = null },
+            "0.00",
+            KeyboardType.Decimal,
+            "$"
+        )
+
+        WsSection("Payment method", "Manage") {
+            go("paymentmethods")
+        }
+
+        store.paymentMethods.forEach { method ->
+
+            WsOption(
+                "${method.label} •••• ${method.last4}",
+                if (method.isDefault) {
+                    "Default payment method"
+                } else if (method.kind == "CARD") {
+                    "Sample debit card"
+                } else {
+                    "Sample bank account"
+                },
+                selectedId == method.id
+            ) {
+                selectedId = method.id
+            }
+        }
+
+        WsOption(
+            "Sandbox voucher",
+            "Prepaid wallet credit",
+            selectedMethod == null
+        ) {
+            selectedId = null
+        }
+
+        WsFeedback(message, success)
+
+        WsPrimary(
+            if (value != null && value > 0) {
+                "Top up " + money(value)
+            } else {
+                "Top up wallet"
+            },
+            value != null && value > 0
+        ) {
+            confirm = true
+        }
+    }
+
+    if (confirm && value != null && value > 0) {
+
+        WsConfirm(
+            "Confirm top up",
+            "Add ${money(value)} in sandbox funds using $methodName?",
+            { confirm = false }
+        ) {
+
+            confirm = false
+
+            val error = store.topUp(
+                value,
+                selectedId
+            )
+
+            success = error == null
+
+            message =
+                error ?: ("Top-up successful. " + "${money(value)} has been added to your wallet.")
+
+            if (success) amount = ""
+        }
+    }
+}
+
 
 @Composable
 private fun WsOption(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {

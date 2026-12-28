@@ -35,6 +35,14 @@ data class Message(
     val timestamp: String,
     val read: Boolean = false
 )
+data class PaymentMethod(
+    val id: String,
+    val userId: String,
+    val kind: String,
+    val label: String,
+    val last4: String,
+    val isDefault: Boolean = false
+)
 data class Goal(val id:String,val userId:String,val name:String,val target:Long,val saved:Long=0)
 data class Subscription(val id:String,val userId:String,val name:String,val amount:Long,val nextDate:String)
 data class Gift(val id:String,val senderId:String,val recipientId:String,val amount:Long,val message:String,val status:String="PENDING")
@@ -50,7 +58,8 @@ private data class StoreState(
     val orders: List<Order> = emptyList(),
     val session: String? = null,
     val friendRequests: List<FriendRequest> = emptyList(),
-    val messages: List<Message> = emptyList()
+    val messages: List<Message> = emptyList(),
+    val paymentMethods: List<PaymentMethod> = emptyList()
 )
 
 fun money(cents:Long):String = NumberFormat.getCurrencyInstance(Locale.US).format(BigDecimal.valueOf(cents,2))
@@ -150,10 +159,37 @@ class AppStore private constructor(
     }
     fun logout(){ commit(state.copy(session=null)) }
     fun demo(admin:Boolean=false){ val id=if(admin) "admin" else "alex"; if(users.any{it.id==id&&it.active})commit(state.copy(session=id)) }
-    fun topUp(amount:Long):String? {
-        val u=member()?:return "Sign in as a customer."
-        if(!validAmount(amount))return "Enter $0.01–$10,000.00."
-        return commit(log(change(state,u.id,amount),tx(u.id,"Wallet top-up",amount,"Top up")))
+    fun topUp(
+        amount: Long,
+        paymentMethodId: String? = null
+    ): String? {
+
+        val u = member() ?: return "Sign in as a customer."
+
+        if (!validAmount(amount)) {
+            return "Enter $0.01–$10,000.00."
+        }
+
+        val method = if (paymentMethodId != null) {
+            paymentMethods.firstOrNull {
+                it.id == paymentMethodId
+            } ?: return "Payment method not found."
+        } else {
+            null
+        }
+
+        val title = if (method != null) {
+            "Wallet top-up • ${method.label} •••• ${method.last4}"
+        } else {
+            "Wallet top-up"
+        }
+
+        return commit(
+            log(
+                change(state, u.id, amount),
+                tx(u.id, title, amount, "Top up")
+            )
+        )
     }
     fun transfer(recipient:String,amount:Long):String? {
         val u=member()?:return "Sign in as a customer."
@@ -507,7 +543,102 @@ class AppStore private constructor(
         )
     }
 
+    val paymentMethods: List<PaymentMethod>
+        get() {
+            val me = member() ?: return emptyList()
 
+            return state.paymentMethods.filter {
+                it.userId == me.id
+            }
+        }
+
+    fun addPaymentMethod(kind: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        if (kind !in listOf("CARD", "BANK")) {
+            return "Invalid payment method."
+        }
+
+        if (paymentMethods.size >= 10) {
+            return "You can save up to 10 payment methods."
+        }
+
+        val method = PaymentMethod(
+            id = uid(),
+            userId = me.id,
+            kind = kind,
+            label = if (kind == "CARD") {
+                "Nexa Debit"
+            } else {
+                "NexaBank"
+            },
+            last4 = kotlin.random.Random
+                .nextInt(1000, 10000).toString(),
+            isDefault = paymentMethods.isEmpty()
+        )
+
+        return commit(
+            state.copy(
+                paymentMethods = state.paymentMethods + method
+            )
+        )
+    }
+
+    fun setDefaultPaymentMethod(id: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        if (paymentMethods.none { it.id == id }) {
+            return "Payment method not found."
+        }
+
+        val updated = state.paymentMethods.map {
+            if (it.userId == me.id) {
+                it.copy(isDefault = it.id == id)
+            } else {
+                it
+            }
+        }
+
+        return commit(
+            state.copy(paymentMethods = updated)
+        )
+    }
+
+    fun removePaymentMethod(id: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        val method = paymentMethods.firstOrNull {
+            it.id == id
+        } ?: return "Payment method not found."
+
+        var remaining = state.paymentMethods.filterNot {
+            it.id == method.id
+        }
+
+        if (method.isDefault) {
+
+            val newDefault = remaining.firstOrNull {
+                it.userId == me.id
+            }
+
+            if (newDefault != null) {
+                remaining = remaining.map {
+                    if (it.userId == me.id) {
+                        it.copy(isDefault = it.id == newDefault.id)
+                    } else {
+                        it
+                    }
+                }
+            }
+        }
+
+        return commit(
+            state.copy(paymentMethods = remaining)
+        )
+    }
 }
 
 private const val PREFS="nexapay_offline_v1"
@@ -531,6 +662,16 @@ private fun encode(s:StoreState)=json(
             "content" to it.content,
             "timestamp" to it.timestamp,
             "read" to it.read
+        )
+    },
+    "paymentMethods" to array(s.paymentMethods) {
+        json(
+            "id" to it.id,
+            "userId" to it.userId,
+            "kind" to it.kind,
+            "label" to it.label,
+            "last4" to it.last4,
+            "isDefault" to it.isDefault
         )
     },
     "session" to s.session,
@@ -566,6 +707,16 @@ private fun decode(j:JSONObject)=StoreState(
             content = it.getString("content"),
             timestamp = it.getString("timestamp"),
             read = it.optBoolean("read", false)
+        )
+    },
+    paymentMethods = j.list("paymentMethods") {
+        PaymentMethod(
+            id = it.getString("id"),
+            userId = it.getString("userId"),
+            kind = it.getString("kind"),
+            label = it.getString("label"),
+            last4 = it.getString("last4"),
+            isDefault = it.optBoolean("isDefault", false)
         )
     },
     session=if(j.isNull("session"))null else j.getString("session")

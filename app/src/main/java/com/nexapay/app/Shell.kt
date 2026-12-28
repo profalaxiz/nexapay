@@ -73,7 +73,7 @@ private fun SignedInShell(store: AppStore, user: User) {
             // Module headers pass their default root as a back destination.
             // If a page was opened from a different tab, restore the actual previous page.
             val moduleBack = when (page) {
-                "topup", "transfer", "receive", "transactions", "savings", "analytics", "pay" -> "wallet"
+                "topup", "transfer", "receive", "transactions", "savings", "analytics", "pay", "paymentmethods" -> "wallet"
                 "rewards" -> "profile"
                 "recharge", "bills", "events", "giftcards", "split", "subscriptions", "envelopes" -> "services"
                 else -> null
@@ -230,7 +230,7 @@ private fun SignedInShell(store: AppStore, user: User) {
             when (page) {
                 "home" -> HomeScreen(store, user, go)
                 "profile" -> ProfileScreen(user, go) { confirmLogout = true }
-                "wallet", "topup", "transfer", "receive", "pay", "transactions" -> WalletScreen(store, page, go)
+                "wallet", "topup", "transfer", "receive", "pay", "transactions", "paymentmethods" -> WalletScreen(store, page, go)
                 "services", "recharge", "bills", "events", "giftcards" -> ServicesScreen(store, page, go)
                 "split", "savings", "analytics", "rewards", "subscriptions", "envelopes", "admin" -> ExtrasScreen(store, page, go)
                 "social" -> SocialScreen(store)
