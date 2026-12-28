@@ -64,4 +64,51 @@ class AppStoreTest {
         assertNotNull(s.login("sam@nexapay.demo","Demo1234"));s.demo(true);assertNull(s.setUserActive("sam",true));s.logout()
         assertNull(s.login("sam@nexapay.demo","Demo1234"))
     }
+
+    @Test
+    fun friendshipLifecycle() {
+        val s = AppStore()
+        s.demo()
+
+        val originalBalance = s.current!!.balance
+
+        assertNotNull(
+            s.sendFriendRequest("alex@nexapay.demo")
+        )
+
+        assertNull(
+            s.sendFriendRequest("sam@nexapay.demo")
+        )
+
+        assertNotNull(
+            s.sendFriendRequest("sam@nexapay.demo")
+        )
+
+        val request = s.friendRequests.single()
+
+        assertNotNull(
+            s.respondFriendRequest(request.id, true)
+        )
+
+        s.logout()
+
+        assertNull(
+            s.login("sam@nexapay.demo", "Demo1234")
+        )
+
+        assertNull(
+            s.respondFriendRequest(request.id, true)
+        )
+
+        assertEquals("alex", s.friends.single().id)
+
+        s.demo()
+
+        assertEquals("sam", s.friends.single().id)
+        assertEquals(originalBalance, s.current!!.balance)
+
+        assertNull(s.removeFriend("sam"))
+        assertTrue(s.friends.isEmpty())
+    }
+
 }

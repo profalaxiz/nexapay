@@ -21,12 +21,29 @@ import javax.crypto.spec.PBEKeySpec
 
 data class User(val id:String, val name:String, val email:String, val balance:Long=0, val points:Int=0, val admin:Boolean=false, val active:Boolean=true, internal val salt:String="", internal val passwordHash:String="")
 data class Tx(val id:String, val userId:String, val title:String, val amount:Long, val category:String, val date:String)
+
+data class FriendRequest(
+    val id: String,
+    val senderId: String,
+    val receiverId: String,
+    val status: String = "PENDING"
+)
 data class Goal(val id:String,val userId:String,val name:String,val target:Long,val saved:Long=0)
 data class Subscription(val id:String,val userId:String,val name:String,val amount:Long,val nextDate:String)
 data class Gift(val id:String,val senderId:String,val recipientId:String,val amount:Long,val message:String,val status:String="PENDING")
 data class Split(val id:String,val creatorId:String,val recipientId:String,val title:String,val amount:Long,val status:String="PENDING")
 data class Order(val id:String,val userId:String,val kind:String,val detail:String,val amount:Long,val date:String,val code:String)
-private data class StoreState(val users:List<User>,val transactions:List<Tx> = emptyList(),val goals:List<Goal> = emptyList(),val subscriptions:List<Subscription> = emptyList(),val gifts:List<Gift> = emptyList(),val splits:List<Split> = emptyList(),val orders:List<Order> = emptyList(),val session:String? = null)
+private data class StoreState(
+    val users: List<User>,
+    val transactions: List<Tx> = emptyList(),
+    val goals: List<Goal> = emptyList(),
+    val subscriptions: List<Subscription> = emptyList(),
+    val gifts: List<Gift> = emptyList(),
+    val splits: List<Split> = emptyList(),
+    val orders: List<Order> = emptyList(),
+    val session: String? = null,
+    val friendRequests: List<FriendRequest> = emptyList()
+)
 
 fun money(cents:Long):String = NumberFormat.getCurrencyInstance(Locale.US).format(BigDecimal.valueOf(cents,2))
 fun parseMoney(text:String):Long? = try {
@@ -236,6 +253,156 @@ class AppStore private constructor(
         val user=users.firstOrNull{it.id==id&&!it.admin}?:return "Customer not found."
         return commit(state.copy(users=users.map{if(it.id==user.id)it.copy(active=active)else it}))
     }
+
+    val friendRequests: List<FriendRequest>
+        get() {
+            val me = member() ?: return emptyList()
+
+            return state.friendRequests.filter {
+                it.senderId == me.id || it.receiverId == me.id
+            }
+        }
+
+    val friends: List<User>
+        get() {
+            val me = member() ?: return emptyList()
+
+            val friendIds = friendRequests
+                .filter { it.status == "ACCEPTED" }
+                .map {
+                    if (it.senderId == me.id) {
+                        it.receiverId
+                    } else {
+                        it.senderId
+                    }
+                }
+                .toSet()
+
+            return users.filter {
+                it.id in friendIds && it.active && !it.admin
+            }
+        }
+
+    private fun connects(
+        request: FriendRequest,
+        first: String,
+        second: String
+    ): Boolean {
+        return (request.senderId == first &&
+                request.receiverId == second) ||
+                (request.senderId == second &&
+                        request.receiverId == first)
+    }
+
+    fun sendFriendRequest(email: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+        val target = resolve(email) ?: return "User not found."
+
+        if (target.id == me.id) {
+            return "You cannot add yourself."
+        }
+
+        val existing = state.friendRequests.firstOrNull {
+            connects(it, me.id, target.id)
+        }
+
+        if (existing != null) {
+            return if (existing.status == "ACCEPTED") {
+                "You are already friends."
+            } else {
+                "A friend request already exists."
+            }
+        }
+
+        val request = FriendRequest(
+            id = uid(),
+            senderId = me.id,
+            receiverId = target.id
+        )
+
+        return commit(
+            state.copy(
+                friendRequests = state.friendRequests + request
+            )
+        )
+    }
+
+    fun respondFriendRequest(
+        requestId: String,
+        accept: Boolean
+    ): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        val request = state.friendRequests.firstOrNull {
+            it.id == requestId &&
+                    it.receiverId == me.id &&
+                    it.status == "PENDING"
+        } ?: return "Request not found."
+
+        if (accept && users.none {
+                it.id == request.senderId && it.active && !it.admin
+            }) {
+            return "User is unavailable."
+        }
+
+        val updated = if (accept) {
+            state.friendRequests.map {
+                if (it.id == requestId) {
+                    it.copy(status = "ACCEPTED")
+                } else {
+                    it
+                }
+            }
+        } else {
+            state.friendRequests.filterNot {
+                it.id == requestId
+            }
+        }
+
+        return commit(
+            state.copy(friendRequests = updated)
+        )
+    }
+
+    fun cancelFriendRequest(requestId: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        val request = state.friendRequests.firstOrNull {
+            it.id == requestId &&
+                    it.senderId == me.id &&
+                    it.status == "PENDING"
+        } ?: return "Request not found."
+
+        return commit(
+            state.copy(
+                friendRequests = state.friendRequests.filterNot {
+                    it.id == request.id
+                }
+            )
+        )
+    }
+
+    fun removeFriend(friendId: String): String? {
+
+        val me = member() ?: return "Sign in as a customer."
+
+        val friendship = state.friendRequests.firstOrNull {
+            connects(it, me.id, friendId) &&
+                    it.status == "ACCEPTED"
+        } ?: return "Friendship not found."
+
+        return commit(
+            state.copy(
+                friendRequests = state.friendRequests.filterNot {
+                    it.id == friendship.id
+                }
+            )
+        )
+    }
+
 }
 
 private const val PREFS="nexapay_offline_v1"
@@ -243,6 +410,14 @@ private fun json(vararg pairs:Pair<String,Any?>):JSONObject=JSONObject().apply{p
 private fun <T> array(list:List<T>,encode:(T)->JSONObject):JSONArray=JSONArray().apply{list.forEach{put(encode(it))}}
 private fun <T> JSONObject.list(name:String,decode:(JSONObject)->T):List<T> { val a=optJSONArray(name)?:JSONArray(); return (0 until a.length()).map{decode(a.getJSONObject(it))} }
 private fun encode(s:StoreState)=json(
+    "friendRequests" to array(s.friendRequests) {
+        json(
+            "id" to it.id,
+            "senderId" to it.senderId,
+            "receiverId" to it.receiverId,
+            "status" to it.status
+        )
+    },
     "session" to s.session,
     "users" to array(s.users){json("id" to it.id,"name" to it.name,"email" to it.email,"balance" to it.balance,"points" to it.points,"admin" to it.admin,"active" to it.active,"salt" to it.salt,"passwordHash" to it.passwordHash)},
     "transactions" to array(s.transactions){json("id" to it.id,"userId" to it.userId,"title" to it.title,"amount" to it.amount,"category" to it.category,"date" to it.date)},
@@ -260,6 +435,14 @@ private fun decode(j:JSONObject)=StoreState(
     gifts=j.list("gifts"){Gift(it.getString("id"),it.getString("senderId"),it.getString("recipientId"),it.getLong("amount"),it.getString("message"),it.getString("status"))},
     splits=j.list("splits"){Split(it.getString("id"),it.getString("creatorId"),it.getString("recipientId"),it.getString("title"),it.getLong("amount"),it.getString("status"))},
     orders=j.list("orders"){Order(it.getString("id"),it.getString("userId"),it.getString("kind"),it.getString("detail"),it.getLong("amount"),it.getString("date"),it.getString("code"))},
+    friendRequests = j.list("friendRequests") {
+        FriendRequest(
+            id = it.getString("id"),
+            senderId = it.getString("senderId"),
+            receiverId = it.getString("receiverId"),
+            status = it.getString("status")
+        )
+    },
     session=if(j.isNull("session"))null else j.getString("session")
 )
 private fun load(context:Context):StoreState {

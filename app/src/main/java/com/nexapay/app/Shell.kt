@@ -45,7 +45,7 @@ private data class ShellNav(val route: String, val title: String, val icon: Imag
 private val shellNav = listOf(
     ShellNav("home", "Home", Icons.Filled.Home),
     ShellNav("services", "Services", Icons.Filled.Apps),
-    ShellNav("pay", "Pay", Icons.Filled.QrCodeScanner),
+    ShellNav("social", "Friends", Icons.Filled.People),
     ShellNav("wallet", "Wallet", Icons.Filled.AccountBalanceWallet),
     ShellNav("profile", "Profile", Icons.Filled.Person)
 )
@@ -73,7 +73,7 @@ private fun SignedInShell(store: AppStore, user: User) {
             // Module headers pass their default root as a back destination.
             // If a page was opened from a different tab, restore the actual previous page.
             val moduleBack = when (page) {
-                "topup", "transfer", "receive", "transactions", "savings", "analytics" -> "wallet"
+                "topup", "transfer", "receive", "transactions", "savings", "analytics", "pay" -> "wallet"
                 "rewards" -> "profile"
                 "recharge", "bills", "events", "giftcards", "split", "subscriptions", "envelopes" -> "services"
                 else -> null
@@ -205,6 +205,7 @@ private fun SignedInShell(store: AppStore, user: User) {
                 "wallet", "topup", "transfer", "receive", "pay", "transactions" -> WalletScreen(store, page, go)
                 "services", "recharge", "bills", "events", "giftcards" -> ServicesScreen(store, page, go)
                 "split", "savings", "analytics", "rewards", "subscriptions", "envelopes", "admin" -> ExtrasScreen(store, page, go)
+                "social" -> SocialScreen(store)
                 else -> HomeScreen(store, user, go)
             }
         }
