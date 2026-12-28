@@ -482,6 +482,7 @@ private fun TransactionPage(store: AppStore, me: User, go: (String) -> Unit) {
     }
     val orders = store.orders.filter { it.userId == me.id }.asReversed()
     WsPage("Transactions", "Your full wallet activity and service receipts.", { go("wallet") }) {
+        WalletSummaryButton(me.id)
         WsField("Search history", search, { search = it }, "Name, category or date")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("All", "In", "Out").forEach { option ->
