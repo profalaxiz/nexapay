@@ -1,5 +1,6 @@
 package com.nexapay.app
 
+import android.content.Intent
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
 import com.journeyapps.barcodescanner.ScanContract
@@ -434,9 +436,26 @@ private fun ReceivePage(me: User, go: (String) -> Unit) {
 
 @Composable
 private fun WsTransaction(tx: Tx) {
+    val context = LocalContext.current
     val outgoing = tx.amount < 0
     val color = if (outgoing) MaterialTheme.colorScheme.onSurface else wsPositive
-    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(
+        onClick = {
+            val intent = Intent(
+                context,
+                ReceiptActivity::class.java
+            )
+
+            intent.putExtra(
+                ReceiptActivity.EXTRA_TRANSACTION_ID,
+                tx.id
+            )
+
+            context.startActivity(intent)
+        },
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
         Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
